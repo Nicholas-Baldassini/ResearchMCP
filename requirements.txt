@@ -1,0 +1,6 @@
+# Server dependencies (this is what Render installs)
+mcp>=1.9
+supabase>=2.15
+openai>=1.60
+uvicorn>=0.30
+python-dotenv>=1.0

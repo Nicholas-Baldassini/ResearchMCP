@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+
+# Maintainer-only docs — the public README is user-facing
+CLAUDE.md
+
+# Downloaded paper data (PDFs + generated papers.json catalogs) — never commit
+Database/*/data/
+Database/*/*/data/
+*.pdf
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
