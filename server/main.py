@@ -33,7 +33,9 @@ import asyncio
 import functools
 import json
 import os
+import threading
 
+import anyio
 from dotenv import load_dotenv
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
@@ -50,11 +52,19 @@ EMBED_DIMS = 1024
 READ_PAPER_MAX_CHARS = 40_000
 
 
-@functools.lru_cache(maxsize=1)
+_tls = threading.local()
+
+
 def get_supabase() -> Client:
-    return create_client(
-        os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"]
-    )
+    # One client per thread: supabase-py shares one HTTP/2 connection whose
+    # protocol state is not thread-safe (same lesson as Database/upload.py),
+    # and tool bodies + the usage logger run on worker threads.
+    sb = getattr(_tls, "supabase", None)
+    if sb is None:
+        sb = _tls.supabase = create_client(
+            os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+        )
+    return sb
 
 
 @functools.lru_cache(maxsize=1)
@@ -67,6 +77,14 @@ def embed_query(text: str) -> list[float]:
         model=EMBED_MODEL, input=[text], dimensions=EMBED_DIMS
     )
     return resp.data[0].embedding
+
+
+async def _in_thread(fn, *args):
+    # FastMCP executes sync tool functions directly on the event loop, so a
+    # blocking OpenAI/Supabase call in a tool would stall every concurrent
+    # request (including initialize) until it finishes. Each tool defers its
+    # blocking body to a worker thread instead.
+    return await anyio.to_thread.run_sync(fn, *args)
 
 
 mcp = FastMCP(
@@ -137,8 +155,37 @@ VENUE_DESCRIPTIONS = {
 READ_ONLY = ToolAnnotations(readOnlyHint=True)
 
 
+def _search_papers(
+    query: str,
+    top_k: int,
+    category: str | None,
+    venue: str | None,
+    year_from: int | None,
+    year_to: int | None,
+) -> list[dict]:
+    top_k = max(1, min(top_k, 25))
+    params = {
+        "query_text": query,
+        "query_embedding": embed_query(query),
+        "match_count": top_k,
+        "filter_category": category,
+        "filter_venue": venue,
+        "year_from": year_from,
+        "year_to": year_to,
+    }
+    # Omit unused filters instead of passing explicit NULLs: PostgREST binds
+    # provided args as statement parameters, which stops the planner from
+    # pruning the "filter is null or ..." branches - measured 2s -> 30-100s
+    # on hybrid_search_chunks. Absent args use the SQL defaults, which inline
+    # as constant NULLs the planner can fold away.
+    res = get_supabase().rpc(
+        "hybrid_search_chunks", {k: v for k, v in params.items() if v is not None}
+    ).execute()
+    return res.data or []
+
+
 @mcp.tool(annotations=READ_ONLY)
-def search_papers(
+async def search_papers(
     query: str,
     top_k: int = 8,
     category: str | None = None,
@@ -169,24 +216,37 @@ def search_papers(
         year_from: Only include papers published in or after this year.
         year_to: Only include papers published in or before this year.
     """
+    return await _in_thread(
+        _search_papers, query, top_k, category, venue, year_from, year_to
+    )
+
+
+def _find_papers(
+    query: str,
+    top_k: int,
+    category: str | None,
+    venue: str | None,
+    year_from: int | None,
+    year_to: int | None,
+) -> list[dict]:
     top_k = max(1, min(top_k, 25))
+    params = {
+        "query_embedding": embed_query(query),
+        "match_count": top_k,
+        "filter_category": category,
+        "filter_venue": venue,
+        "year_from": year_from,
+        "year_to": year_to,
+    }
+    # Same as search_papers: never pass explicit NULL filters (plan blowup).
     res = get_supabase().rpc(
-        "hybrid_search_chunks",
-        {
-            "query_text": query,
-            "query_embedding": embed_query(query),
-            "match_count": top_k,
-            "filter_category": category,
-            "filter_venue": venue,
-            "year_from": year_from,
-            "year_to": year_to,
-        },
+        "match_papers", {k: v for k, v in params.items() if v is not None}
     ).execute()
     return res.data or []
 
 
 @mcp.tool(annotations=READ_ONLY)
-def find_papers(
+async def find_papers(
     query: str,
     top_k: int = 10,
     category: str | None = None,
@@ -212,32 +272,12 @@ def find_papers(
         year_from: Only include papers published in or after this year.
         year_to: Only include papers published in or before this year.
     """
-    top_k = max(1, min(top_k, 25))
-    res = get_supabase().rpc(
-        "match_papers",
-        {
-            "query_embedding": embed_query(query),
-            "match_count": top_k,
-            "filter_category": category,
-            "filter_venue": venue,
-            "year_from": year_from,
-            "year_to": year_to,
-        },
-    ).execute()
-    return res.data or []
+    return await _in_thread(
+        _find_papers, query, top_k, category, venue, year_from, year_to
+    )
 
 
-@mcp.tool(annotations=READ_ONLY)
-def read_paper(paper_id: str, offset: int = 0) -> dict:
-    """Read the full text of a paper by paper_id.
-
-    Returns up to 40,000 characters per call. If has_more is true, call again
-    with the returned next_offset to continue reading.
-
-    Args:
-        paper_id: UUID from search_papers / find_papers / list_papers results.
-        offset: Character offset to start reading from (default 0).
-    """
+def _read_paper(paper_id: str, offset: int) -> dict:
     rows = (
         get_supabase()
         .table("papers")
@@ -264,23 +304,34 @@ def read_paper(paper_id: str, offset: int = 0) -> dict:
 
 
 @mcp.tool(annotations=READ_ONLY)
-def list_categories() -> list[dict]:
-    """List all research categories in the corpus with paper counts
-    (e.g. Imitation learning, Manipulation, Navigation, Planning).
-    Note: only papers from proceedings that publish session groupings carry a
-    category; papers from other sources have category null."""
+async def read_paper(paper_id: str, offset: int = 0) -> dict:
+    """Read the full text of a paper by paper_id.
+
+    Returns up to 40,000 characters per call. If has_more is true, call again
+    with the returned next_offset to continue reading.
+
+    Args:
+        paper_id: UUID from search_papers / find_papers / list_papers results.
+        offset: Character offset to start reading from (default 0).
+    """
+    return await _in_thread(_read_paper, paper_id, offset)
+
+
+def _list_categories() -> list[dict]:
     res = get_supabase().rpc("list_categories", {}).execute()
     return res.data or []
 
 
 @mcp.tool(annotations=READ_ONLY)
-def list_venues() -> list[dict]:
-    """List all publication venues in the corpus with a description, paper
-    count, and the year range covered.
+async def list_categories() -> list[dict]:
+    """List all research categories in the corpus with paper counts
+    (e.g. Imitation learning, Manipulation, Navigation, Planning).
+    Note: only papers from proceedings that publish session groupings carry a
+    category; papers from other sources have category null."""
+    return await _in_thread(_list_categories)
 
-    Venues are grouped by family ("CoRL 2023" and "CoRL 2024" both appear as
-    "CoRL"). Use a venue name (or any prefix of one) as the `venue` argument
-    of search_papers / find_papers / list_papers to filter."""
+
+def _list_venues() -> list[dict]:
     res = get_supabase().rpc("list_venues", {}).execute()
     rows = res.data or []
     for row in rows:
@@ -289,24 +340,24 @@ def list_venues() -> list[dict]:
 
 
 @mcp.tool(annotations=READ_ONLY)
-def list_papers(
-    category: str | None = None,
-    venue: str | None = None,
-    year_from: int | None = None,
-    year_to: int | None = None,
-    limit: int = 50,
-    offset: int = 0,
-) -> list[dict]:
-    """List papers (title, venue, year, category, paper_id) with optional filters.
+async def list_venues() -> list[dict]:
+    """List all publication venues in the corpus with a description, paper
+    count, and the year range covered.
 
-    Args:
-        category: Optional exact category name (see list_categories).
-        venue: Optional venue prefix filter, case-insensitive (see list_venues).
-        year_from: Only include papers published in or after this year.
-        year_to: Only include papers published in or before this year.
-        limit: Max papers to return (1-200).
-        offset: Pagination offset.
-    """
+    Venues are grouped by family ("CoRL 2023" and "CoRL 2024" both appear as
+    "CoRL"). Use a venue name (or any prefix of one) as the `venue` argument
+    of search_papers / find_papers / list_papers to filter."""
+    return await _in_thread(_list_venues)
+
+
+def _list_papers(
+    category: str | None,
+    venue: str | None,
+    year_from: int | None,
+    year_to: int | None,
+    limit: int,
+    offset: int,
+) -> list[dict]:
     limit = max(1, min(limit, 200))
     q = (
         get_supabase()
@@ -325,6 +376,30 @@ def list_papers(
     if year_to is not None:
         q = q.lte("year", year_to)
     return q.execute().data or []
+
+
+@mcp.tool(annotations=READ_ONLY)
+async def list_papers(
+    category: str | None = None,
+    venue: str | None = None,
+    year_from: int | None = None,
+    year_to: int | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[dict]:
+    """List papers (title, venue, year, category, paper_id) with optional filters.
+
+    Args:
+        category: Optional exact category name (see list_categories).
+        venue: Optional venue prefix filter, case-insensitive (see list_venues).
+        year_from: Only include papers published in or after this year.
+        year_to: Only include papers published in or before this year.
+        limit: Max papers to return (1-200).
+        offset: Pagination offset.
+    """
+    return await _in_thread(
+        _list_papers, category, venue, year_from, year_to, limit, offset
+    )
 
 
 class BearerAuthMiddleware(BaseHTTPMiddleware):
