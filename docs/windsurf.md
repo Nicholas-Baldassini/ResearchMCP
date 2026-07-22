@@ -3,9 +3,6 @@
 Windsurf's Cascade agent supports MCP servers, configured through a JSON file or
 the plugin UI.
 
-> Replace `https://YOUR-SERVER.onrender.com/mcp` below with the actual server URL
-> you were given.
-
 ## Add the server
 
 1. Open Windsurf **Settings → Cascade → MCP** (or click the **Plugins / MCP**
@@ -16,7 +13,7 @@ the plugin UI.
 {
   "mcpServers": {
     "robotics-papers": {
-      "serverUrl": "https://YOUR-SERVER.onrender.com/mcp"
+      "serverUrl": "https://researchmcp.onrender.com/mcp"
     }
   }
 }

@@ -3,13 +3,10 @@
 Codex configures MCP servers in `~/.codex/config.toml` (or via `codex mcp`
 commands in recent versions).
 
-> Replace `https://YOUR-SERVER.onrender.com/mcp` below with the actual server URL
-> you were given.
-
 ## Option A - CLI command (recent Codex versions)
 
 ```bash
-codex mcp add robotics-papers --url https://YOUR-SERVER.onrender.com/mcp
+codex mcp add robotics-papers --url https://researchmcp.onrender.com/mcp
 codex mcp list   # verify
 ```
 
@@ -22,7 +19,7 @@ Add to `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.robotics-papers]
-url = "https://YOUR-SERVER.onrender.com/mcp"
+url = "https://researchmcp.onrender.com/mcp"
 ```
 
 Note: HTTP-transport MCP support in Codex has moved between stable and
@@ -37,7 +34,7 @@ works on every version.
 ```toml
 [mcp_servers.robotics-papers]
 command = "npx"
-args = ["-y", "mcp-remote", "https://YOUR-SERVER.onrender.com/mcp"]
+args = ["-y", "mcp-remote", "https://researchmcp.onrender.com/mcp"]
 ```
 
 (Requires Node.js. If the server uses a bearer token, append

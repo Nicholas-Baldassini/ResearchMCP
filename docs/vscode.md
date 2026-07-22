@@ -2,14 +2,11 @@
 
 VS Code supports MCP servers natively for Copilot agent mode (VS Code 1.99+).
 
-> Replace `https://YOUR-SERVER.onrender.com/mcp` below with the actual server URL
-> you were given.
-
 ## Option A - Command palette
 
 1. Open the Command Palette (⌘⇧P / Ctrl+Shift+P) → **MCP: Add Server**.
 2. Choose **HTTP (HTTP or Server-Sent Events)**.
-3. Paste `https://YOUR-SERVER.onrender.com/mcp`, name it `robotics-papers`,
+3. Paste `https://researchmcp.onrender.com/mcp`, name it `robotics-papers`,
    and pick global or workspace scope.
 
 ## Option B - mcp.json
@@ -22,7 +19,7 @@ global file):
   "servers": {
     "robotics-papers": {
       "type": "http",
-      "url": "https://YOUR-SERVER.onrender.com/mcp"
+      "url": "https://researchmcp.onrender.com/mcp"
     }
   }
 }

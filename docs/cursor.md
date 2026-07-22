@@ -2,9 +2,6 @@
 
 Cursor supports remote MCP servers over streamable HTTP.
 
-> Replace `https://YOUR-SERVER.onrender.com/mcp` below with the actual server URL
-> you were given.
-
 ## Option A - Settings UI
 
 1. **Cursor Settings** (⌘⇧J / Ctrl+Shift+J) → **MCP** (under "Features" in some
@@ -20,7 +17,7 @@ Global (`~/.cursor/mcp.json`) or per-project (`.cursor/mcp.json`):
 {
   "mcpServers": {
     "robotics-papers": {
-      "url": "https://YOUR-SERVER.onrender.com/mcp"
+      "url": "https://researchmcp.onrender.com/mcp"
     }
   }
 }
@@ -32,7 +29,7 @@ If the server uses a bearer token:
 {
   "mcpServers": {
     "robotics-papers": {
-      "url": "https://YOUR-SERVER.onrender.com/mcp",
+      "url": "https://researchmcp.onrender.com/mcp",
       "headers": { "Authorization": "Bearer YOUR_TOKEN" }
     }
   }

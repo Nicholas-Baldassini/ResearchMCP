@@ -3,13 +3,10 @@
 Claude Code has first-class MCP support - this is the smoothest client to use
 with the robotics-papers server.
 
-> Replace `https://YOUR-SERVER.onrender.com/mcp` below with the actual server URL
-> you were given.
-
 ## Add the server
 
 ```bash
-claude mcp add --transport http robotics-papers https://YOUR-SERVER.onrender.com/mcp
+claude mcp add --transport http robotics-papers https://researchmcp.onrender.com/mcp
 ```
 
 Scope options (where the registration lives):
@@ -23,15 +20,15 @@ Scope options (where the registration lives):
 If the server requires a token (the maintainer will tell you), add:
 
 ```bash
-claude mcp add --transport http robotics-papers https://YOUR-SERVER.onrender.com/mcp \
+claude mcp add --transport http robotics-papers https://researchmcp.onrender.com/mcp \
   --header "Authorization: Bearer YOUR_TOKEN"
 ```
 
 ## Verify
 
 Start a session and run `/mcp` - you should see `robotics-papers` listed as
-connected with 5 tools (`search_papers`, `find_papers`, `read_paper`,
-`list_categories`, `list_papers`).
+connected with 6 tools (`search_papers`, `find_papers`, `read_paper`,
+`list_venues`, `list_categories`, `list_papers`).
 
 ## Use it
 
@@ -54,7 +51,7 @@ All tools are read-only, so it's safe to allow them permanently. Either pick
 ## Try it without registering (one-off session)
 
 ```bash
-echo '{"mcpServers":{"robotics-papers":{"type":"http","url":"https://YOUR-SERVER.onrender.com/mcp"}}}' > /tmp/mcp.json
+echo '{"mcpServers":{"robotics-papers":{"type":"http","url":"https://researchmcp.onrender.com/mcp"}}}' > /tmp/mcp.json
 claude --mcp-config /tmp/mcp.json
 ```
 

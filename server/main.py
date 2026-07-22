@@ -9,6 +9,26 @@ Render start command:
     uvicorn server.main:app --host 0.0.0.0 --port $PORT
 """
 
+
+
+
+"""
+1. obtaining a compact yet expressive represen-
+tation of hand morphology -  for general manipulator end effectors, cross morphologies
+https://www.roboticsproceedings.org/rss22/p124.pdf
+
+2. using pretrained policy for some hand, 
+
+Available: 
+1. URDFs of both the source and destination manipulations
+2. Access to pretrained policy for source destination
+3. Full SE3 of object to be manipulated
+4. 
+
+"""
+
+
+
 import asyncio
 import functools
 import json
@@ -16,6 +36,7 @@ import os
 
 from dotenv import load_dotenv
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 from openai import OpenAI
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -52,16 +73,30 @@ mcp = FastMCP(
     "robotics-papers",
     instructions=(
         "Search and read a curated corpus of robotics/ML research papers "
-        "(RSS 2019-2026 and CoRL 2019-2025 proceedings, NVIDIA Seattle "
-        "Robotics Lab and Google Research publications). "
+        "(RSS, CoRL, ICRA, IROS, RA-L, T-RO, IJRR, Science Robotics, "
+        "Humanoids, L4DC, RLJ, robotics subsets of NeurIPS/ICLR/ICML, plus "
+        "NVIDIA, Google Research, TRI, and RAI Institute publications, "
+        "2019-2026). "
         "Typical workflow: use find_papers or search_papers to locate relevant "
         "work, then read_paper to pull the full text of the most relevant "
-        "papers before answering. Searches can be filtered by category "
-        "(list_categories), venue (list_venues), and year range. Each paper "
-        "carries its venue, year, and source_url (link to the original "
-        "proceedings/arXiv page)."
+        "papers before answering. "
+        "Search strategy: cast wide before narrowing. Query BOTH find_papers "
+        "(topic-level, abstracts only) and search_papers (full text). For each "
+        "key term of art in the user's question, also run the bare term as its "
+        "own short search_papers query with no domain qualifiers - relevant "
+        "methods often live in adjacent subfields, and literal matching "
+        "surfaces uses that topically-phrased queries bury. "
+        "Searches can be filtered by category (list_categories), venue "
+        "(list_venues), and year range. Each paper carries its venue, year, "
+        "and source_url (link to the original proceedings/arXiv page)."
     ),
     stateless_http=True,
+    # The SDK's DNS-rebinding protection validates the Host header and only
+    # trusts localhost by default, so every request to the deployed server
+    # (researchmcp.onrender.com) was rejected with "Invalid Host header".
+    # That protection exists for LOCAL servers reachable from browsers; this
+    # is a public, TLS-fronted, read-only API - disable it.
+    transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
 )
 
 # Descriptions for well-known venue families (keyed lowercase). Papers from the
@@ -75,9 +110,10 @@ VENUE_DESCRIPTIONS = {
     "cvpr": "IEEE/CVF Conference on Computer Vision and Pattern Recognition - top computer-vision venue",
     "iccv": "IEEE/CVF International Conference on Computer Vision",
     "eccv": "European Conference on Computer Vision",
-    "neurips": "Conference on Neural Information Processing Systems - top machine-learning venue",
-    "icml": "International Conference on Machine Learning",
-    "iclr": "International Conference on Learning Representations",
+    "neurips": "Conference on Neural Information Processing Systems - top ML venue (robotics/policy-learning subset)",
+    "icml": "International Conference on Machine Learning (robotics/policy-learning subset)",
+    "iclr": "International Conference on Learning Representations (robotics/policy-learning subset)",
+    "rlj": "Reinforcement Learning Journal - proceedings of the Reinforcement Learning Conference (RLC)",
     "aaai": "AAAI Conference on Artificial Intelligence",
     "ra-l": "IEEE Robotics and Automation Letters (journal)",
     "ral": "IEEE Robotics and Automation Letters (journal)",
@@ -90,6 +126,10 @@ VENUE_DESCRIPTIONS = {
     "arxiv": "Preprint posted to arXiv (not peer-reviewed at time of posting)",
     "autonomous robots": "Autonomous Robots (journal)",
     "nature machine intelligence": "Nature Machine Intelligence (journal)",
+    "humanoids": "IEEE-RAS International Conference on Humanoid Robots",
+    "science robotics": "Science Robotics (AAAS journal)",
+    "tri": "Toyota Research Institute robotics publications (collection)",
+    "rai institute": "RAI Institute (Boston Dynamics AI Institute) papers (collection)",
 }
 
 # Every tool in this server only reads data. Declaring that lets MCP clients
@@ -106,12 +146,18 @@ def search_papers(
     year_from: int | None = None,
     year_to: int | None = None,
 ) -> list[dict]:
-    """Hybrid (semantic + keyword) search over paper text chunks.
+    """Hybrid (semantic + keyword) search over full paper text.
 
-    Best for specific technical questions ("how do diffusion policies handle
-    contact-rich manipulation"). Returns matching passages with their paper's
-    title, venue, year, category, and paper_id (use paper_id with read_paper
-    for full text).
+    Searches every passage of every paper, including method/results sections
+    that never reach the abstract - the only tool that can find a concept
+    used inside a paper's body. Best for specific technical questions ("how
+    do diffusion policies handle contact-rich manipulation") and for locating
+    a technique wherever it appears across subfields. When chasing a named
+    technique or term of art, also issue the bare term as its own query
+    (e.g. "shape library") with no domain qualifiers: literal keyword
+    matching surfaces cross-domain uses that topically-phrased queries bury.
+    Returns matching passages with their paper's title, venue, year,
+    category, and paper_id (use paper_id with read_paper for full text).
 
     Args:
         query: Natural-language or keyword query.
@@ -148,11 +194,14 @@ def find_papers(
     year_from: int | None = None,
     year_to: int | None = None,
 ) -> list[dict]:
-    """Find papers by topic via semantic search over abstracts.
+    """Find papers by topic via semantic search over abstracts ONLY.
 
-    Best for discovery ("what papers exist on legged locomotion over deformable
-    terrain?"). Returns title, venue, year, category, abstract, and paper_id
-    for each match.
+    Ranks papers by what they are about (their abstract). A concept used in
+    a paper's body but absent from its abstract will NOT match here - use
+    search_papers to catch those. Best for discovery ("what papers exist on
+    legged locomotion over deformable terrain?"), since it returns distinct
+    papers with their abstracts. Returns title, venue, year, category,
+    abstract, and paper_id for each match.
 
     Args:
         query: Topic or research question.

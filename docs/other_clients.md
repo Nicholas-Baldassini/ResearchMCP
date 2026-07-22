@@ -3,17 +3,14 @@
 This server speaks standard **MCP over Streamable HTTP** - any MCP-capable
 client can use it. There is nothing provider-specific about it.
 
-> Replace `https://YOUR-SERVER.onrender.com/mcp` below with the actual server URL
-> you were given.
-
 ## The two facts you need
 
 | | |
 |---|---|
-| Endpoint | `https://YOUR-SERVER.onrender.com/mcp` |
+| Endpoint | `https://researchmcp.onrender.com/mcp` |
 | Transport | Streamable HTTP (stateless; no session pinning required) |
 | Auth | None - unless the maintainer enabled a token, then send header `Authorization: Bearer YOUR_TOKEN` |
-| Tools | `search_papers`, `find_papers`, `read_paper`, `list_categories`, `list_papers` - all marked read-only (`readOnlyHint`) |
+| Tools | `search_papers`, `find_papers`, `read_paper`, `list_venues`, `list_categories`, `list_papers` - all marked read-only (`readOnlyHint`) |
 
 Most clients have a "custom MCP server" or `mcpServers` config accepting a URL -
 paste the endpoint and you're done.
@@ -29,7 +26,7 @@ Older or minimal clients that can only launch local MCP processes
   "mcpServers": {
     "robotics-papers": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://YOUR-SERVER.onrender.com/mcp"]
+      "args": ["-y", "mcp-remote", "https://researchmcp.onrender.com/mcp"]
     }
   }
 }
@@ -54,7 +51,7 @@ The endpoint follows the standard MCP spec - see
 raw-HTTP `tools/call` looks like:
 
 ```bash
-curl -X POST https://YOUR-SERVER.onrender.com/mcp \
+curl -X POST https://researchmcp.onrender.com/mcp \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call",

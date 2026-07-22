@@ -4,6 +4,13 @@
 
 create extension if not exists vector;
 
+-- PostgREST connects as `authenticator` (statement_timeout=8s) and impersonates
+-- service_role, which inherits that 8s limit unless overridden. Bulk chunk
+-- inserts update the HNSW vector index and legitimately exceed 8s under
+-- concurrency, so give service_role a realistic ceiling. (PostgREST picks this
+-- up after: notify pgrst, 'reload config';)
+alter role service_role set statement_timeout = '120s';
+
 -- One row per paper.
 create table if not exists papers (
   id uuid primary key default gen_random_uuid(),

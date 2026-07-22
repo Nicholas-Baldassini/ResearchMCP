@@ -9,14 +9,14 @@ entire papers while answering your questions.
 Just add 1 URL to your MCP list
 
 ```
-https://YOUR-SERVER.onrender.com/mcp
+https://researchmcp.onrender.com/mcp
 ```
 
 Instructions for the most common LLM clients. See the [`docs/`](docs/) folder for
 the detailed step-by-step guide per client:
 
 - **Claude Code (terminal):**
-  `claude mcp add --transport http robotics-papers https://YOUR-SERVER.onrender.com/mcp`
+  `claude mcp add --transport http robotics-papers https://researchmcp.onrender.com/mcp`
 - **Claude (web / desktop):** Settings → Connectors → *Add custom connector* → paste the URL
 - **ChatGPT:** enable Developer mode (Settings → Apps & Connectors → Advanced), then add the URL as a connector
 - **Cursor:** Settings → MCP → *Add new MCP server* → paste the URL
@@ -88,6 +88,31 @@ Every publication in the corpus comes from one of these listings:
   [2021](https://proceedings.mlr.press/v164/) ·
   [2020](https://proceedings.mlr.press/v155/) ·
   [2019](https://proceedings.mlr.press/v100/)
+- **ICRA (IEEE International Conference on Robotics and Automation), 2019–2025:**
+  [all proceedings](https://ieeexplore.ieee.org/xpl/conhome/1000639/all-proceedings)
+  — IEEE's PDFs are subscription-only, so the corpus carries each paper's
+  open-access copy (arXiv preprint or equivalent) where one exists
+- **IROS (IEEE/RSJ International Conference on Intelligent Robots and Systems), 2019–2025:**
+  [all proceedings](https://ieeexplore.ieee.org/xpl/conhome/1000393/all-proceedings)
+  — same open-access approach as ICRA
+- **L4DC (Learning for Dynamics & Control), 2020–2025:**
+  [PMLR proceedings](https://proceedings.mlr.press/) — fully open-access
+- **Humanoids (IEEE-RAS Int. Conf. on Humanoid Robots), 2019–2025** —
+  open-access approach as ICRA
+- **Journals, 2019–2025:** RA-L (IEEE Robotics and Automation Letters),
+  T-RO (IEEE Transactions on Robotics), IJRR (International Journal of
+  Robotics Research), and Science Robotics — open-access copies only,
+  same approach as ICRA
+- **NeurIPS / ICLR / ICML — robotics & policy-learning subset, 2019–2025:**
+  keyword-filtered slice of the big ML venues (world models, imitation
+  learning, model-based RL, robot policies; ~100–250 papers/yr each),
+  open-access copies only
+- **RLJ (Reinforcement Learning Journal / RLC), 2024–2025:**
+  [rlj.cs.umass.edu](https://rlj.cs.umass.edu/) — full proceedings
+- **Toyota Research Institute** (robotics division):
+  [publications](https://www.tri.global/publications)
+- **RAI Institute (Boston Dynamics AI Institute):**
+  [papers](https://rai-inst.com/resources/papers/)
 - **NVIDIA Seattle Robotics Lab:**
   [all publications](https://research.nvidia.com/labs/srl/publication/)
   (these carry their true publication venues: CVPR, ICRA, NeurIPS, RA-L, …)

@@ -3,9 +3,6 @@
 Claude supports remote MCP servers as **custom connectors**. Both the web app and
 the desktop app use the same Settings screen.
 
-> Replace `https://YOUR-SERVER.onrender.com/mcp` below with the actual server URL
-> you were given.
-
 ## Requirements
 
 - A **Claude Pro, Max, Team, or Enterprise** plan (custom connectors are not
@@ -19,7 +16,7 @@ the desktop app use the same Settings screen.
 2. Scroll to the bottom and click **Add custom connector**.
 3. Fill in:
    - **Name:** `robotics-papers` (any name works)
-   - **URL:** `https://YOUR-SERVER.onrender.com/mcp`
+   - **URL:** `https://researchmcp.onrender.com/mcp`
 4. Click **Add**. No OAuth window will appear - this server doesn't require login.
 
 ## Enable it in a chat

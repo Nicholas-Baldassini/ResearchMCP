@@ -2,9 +2,6 @@
 
 Antigravity (Google's agent-first IDE) supports MCP servers for its agents.
 
-> Replace `https://YOUR-SERVER.onrender.com/mcp` below with the actual server URL
-> you were given.
-
 ## Add the server
 
 1. Open the **Agent** side panel.
@@ -18,14 +15,14 @@ Antigravity (Google's agent-first IDE) supports MCP servers for its agents.
 {
   "mcpServers": {
     "robotics-papers": {
-      "serverUrl": "https://YOUR-SERVER.onrender.com/mcp"
+      "serverUrl": "https://researchmcp.onrender.com/mcp"
     }
   }
 }
 ```
 
 4. Save and hit **Refresh** in the MCP panel - `robotics-papers` should appear
-   with 5 tools.
+   with 6 tools.
 
 If the server uses a bearer token, add:
 `"headers": { "Authorization": "Bearer YOUR_TOKEN" }` inside the server entry.
@@ -50,7 +47,7 @@ Ask the agent:
   "mcpServers": {
     "robotics-papers": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://YOUR-SERVER.onrender.com/mcp"]
+      "args": ["-y", "mcp-remote", "https://researchmcp.onrender.com/mcp"]
     }
   }
 }

@@ -3,13 +3,10 @@
 Gemini CLI supports remote MCP servers over streamable HTTP via its
 `settings.json` or the `gemini mcp` command.
 
-> Replace `https://YOUR-SERVER.onrender.com/mcp` below with the actual server URL
-> you were given.
-
 ## Option A - CLI command
 
 ```bash
-gemini mcp add --transport http robotics-papers https://YOUR-SERVER.onrender.com/mcp
+gemini mcp add --transport http robotics-papers https://researchmcp.onrender.com/mcp
 ```
 
 ## Option B - settings.json
@@ -20,7 +17,7 @@ Edit `~/.gemini/settings.json` (create it if missing) and add:
 {
   "mcpServers": {
     "robotics-papers": {
-      "httpUrl": "https://YOUR-SERVER.onrender.com/mcp"
+      "httpUrl": "https://researchmcp.onrender.com/mcp"
     }
   }
 }

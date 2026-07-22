@@ -3,9 +3,6 @@
 ChatGPT supports remote MCP servers through **connectors** with developer mode
 enabled.
 
-> Replace `https://YOUR-SERVER.onrender.com/mcp` below with the actual server URL
-> you were given.
-
 ## Requirements
 
 - A **ChatGPT Plus, Pro, Business, Enterprise, or Edu** plan (connectors are not
@@ -23,7 +20,7 @@ enabled.
 1. Back in **Settings → Apps & Connectors**, click **Create** (or "Add connector").
 2. Fill in:
    - **Name:** `robotics-papers`
-   - **MCP server URL:** `https://YOUR-SERVER.onrender.com/mcp`
+   - **MCP server URL:** `https://researchmcp.onrender.com/mcp`
    - **Authentication:** *No authentication*
 3. Confirm the trust prompt and save.
 
