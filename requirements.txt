@@ -4,3 +4,4 @@ supabase>=2.15
 openai>=1.60
 uvicorn>=0.30
 python-dotenv>=1.0
+mcp<2
